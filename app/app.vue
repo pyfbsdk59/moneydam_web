@@ -104,19 +104,28 @@ const parsedData = computed(() => {
   const lines = currentContent.value.split('\n')
 
   // 輔助函式：根據關鍵字尋找數據行與判定行
+// === 輔助函式：根據關鍵字尋找數據行與判定行 (增強版) ===
   const extract = (keyword) => {
     let result = { value: '無數據', status: '未知狀態', isGoodForStock: false }
+    
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].includes(keyword)) {
-        if (i + 1 < lines.length && lines[i+1].includes('->')) {
-          const parts = lines[i+1].split('| 判定:')
-          if (parts.length === 2) {
-            result.value = parts[0].replace('->', '').trim()
-            result.status = parts[1].trim()
-            // 判斷邏輯：只要包含「釋放」或「未吸金」，就視為對股市有利 (綠色)
-            result.isGoodForStock = result.status.includes('釋放') || result.status.includes('未吸金')
+        
+        // 找到標題後，往下最多掃描 10 行，尋找真正的數據行
+        for (let j = 1; j <= 10; j++) {
+          if (i + j < lines.length && lines[i+j].includes('| 判定:')) {
+            const parts = lines[i+j].split('| 判定:')
+            if (parts.length === 2) {
+              // 取出數據並去掉箭頭符號
+              result.value = parts[0].replace(/->/g, '').trim()
+              result.status = parts[1].trim()
+              // 判斷邏輯
+              result.isGoodForStock = result.status.includes('釋放') || result.status.includes('未吸金')
+            }
+            break; // 找到數據就停止往下找
           }
         }
+        break; // 找到該水庫區塊就停止整個外層迴圈
       }
     }
     return result
